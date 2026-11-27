@@ -680,6 +680,8 @@
         let wheelSpinning = false;
         let wheelRotation = 0;
         let wheelHighlight = -1;
+        let wheelPickedIds = new Set();
+        let wheelLastPickedId = null;
         let confettiFrame = 0;
         let fanfareCtx = null;
         let prizeWrite = Promise.resolve();
@@ -1370,6 +1372,8 @@
             wheelNames = wheelIds.map(id => students.find(s => s.id === id)?.name).filter(Boolean);
             wheelRotation = 0;
             wheelHighlight = -1;
+            wheelPickedIds = new Set();
+            wheelLastPickedId = null;
             renderPrizeStudents();
         };
 
@@ -1558,7 +1562,14 @@
             setSpinDisabled(true);
             clearWinner();
             const names = wheelNames.slice();
-            const winnerIndex = Math.floor(secureRandom() * names.length);
+            let pool = names.map((_, i) => i).filter(i => !wheelPickedIds.has(wheelIds[i]));
+            if (!pool.length) {
+                wheelPickedIds = new Set();
+                pool = names.map((_, i) => i).filter(i => wheelIds[i] !== wheelLastPickedId);
+            }
+            const winnerIndex = pool[Math.floor(secureRandom() * pool.length)];
+            wheelPickedIds.add(wheelIds[winnerIndex]);
+            wheelLastPickedId = wheelIds[winnerIndex];
             const arc = 360 / names.length;
             const extraTurns = 6 + Math.floor(secureRandom() * 3);
             const jitter = (secureRandom() - 0.5) * (arc * 0.65);
