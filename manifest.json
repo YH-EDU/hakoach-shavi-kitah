@@ -3,15 +3,16 @@
   "name": "הכח שבי — כיתה",
   "short_name": "הכח שבי",
   "description": "מערכת ניקוד כיתתית למורה ולכיתה אחת",
-  "start_url": "./index.html",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "display_override": ["standalone", "minimal-ui"],
+  "display_override": ["standalone"],
   "background_color": "#e3f2fd",
   "theme_color": "#1976D2",
   "orientation": "any",
   "lang": "he",
   "dir": "rtl",
+  "prefer_related_applications": false,
   "categories": ["education", "productivity"],
   "icons": [
     {
@@ -31,12 +32,6 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
-    },
-    {
-      "src": "icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any"
     }
   ]
 }

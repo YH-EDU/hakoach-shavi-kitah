@@ -10,7 +10,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="הכח שבי">
     <meta name="format-detection" content="telephone=no">
-    <link rel="manifest" href="manifest.json">
+    <link rel="manifest" href="./manifest.json">
     <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
     <link rel="icon" type="image/svg+xml" href="icon.svg">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -358,6 +358,22 @@
         .app-header-actions .install-app-btn {
             margin: 0; padding: 10px 14px; border-radius: 10px; font-size: 0.95em;
         }
+        #install-guide {
+            position: fixed; inset: 0; z-index: 10050; display: none;
+            align-items: flex-end; justify-content: center;
+            background: rgba(15, 23, 42, 0.55);
+        }
+        #install-guide.show { display: flex; }
+        .install-guide-card {
+            width: min(480px, 100%); background: #fff; color: #333;
+            border-radius: 20px 20px 0 0; padding: 18px 18px max(22px, env(safe-area-inset-bottom));
+            text-align: right; box-shadow: 0 -8px 28px rgba(0,0,0,0.18);
+        }
+        .install-guide-card h2 { margin: 0 0 8px; color: var(--primary-color); font-size: 1.25em; }
+        .install-guide-card p, .install-guide-card li { line-height: 1.55; font-size: 0.98em; }
+        .install-guide-card ol { margin: 8px 0 14px; padding-right: 20px; }
+        .install-guide-note { color: #555; font-size: 0.92em; }
+        #install-guide-close { width: 100%; margin-top: 8px; }
         #update-notification {
             position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #323232; color: white;
             padding: 16px 24px; border-radius: 8px; display: none; align-items: center; gap: 15px; z-index: 2000; direction: rtl;
@@ -789,6 +805,13 @@
     </div>
 
     <div id="generic-modal-container"></div>
+    <div id="install-guide" role="dialog" aria-modal="true" aria-labelledby="install-guide-title">
+        <div class="install-guide-card">
+            <h2 id="install-guide-title">התקנה כאפליקציה</h2>
+            <div id="install-guide-body"></div>
+            <button type="button" id="install-guide-close" class="utility-btn">הבנתי</button>
+        </div>
+    </div>
 
     <div id="phone-menu-backdrop" class="phone-menu-backdrop"></div>
     <aside id="phone-side-menu" class="phone-side-menu" aria-hidden="true">
@@ -812,6 +835,7 @@
         if (e.key === 'Escape') {
             const openModal = document.querySelector('.modal.show');
             if (openModal) openModal.classList.remove('show');
+            document.getElementById('install-guide')?.classList.remove('show');
         }
     });
     if ('serviceWorker' in navigator) {
@@ -837,27 +861,75 @@
     document.getElementById('reload-btn').onclick = () => { if (newWorker) newWorker.postMessage({ action: 'skipWaiting' }); };
 
     let deferredPrompt;
-    const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
-    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const isAndroid = /Android/i.test(navigator.userAgent);
+    const isIOSChrome = isIOS && /CriOS|FxiOS|EdgiOS/i.test(navigator.userAgent);
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches
+        || window.matchMedia('(display-mode: fullscreen)').matches
+        || window.navigator.standalone === true;
     const installButtons = () => [...document.querySelectorAll('.install-app-btn')];
     const syncInstallButtons = () => {
         installButtons().forEach(btn => { btn.style.display = isStandalone ? 'none' : 'flex'; });
     };
+    const installGuide = document.getElementById('install-guide');
+    const showInstallGuide = (html) => {
+        document.getElementById('install-guide-body').innerHTML = html;
+        installGuide.classList.add('show');
+    };
+    const hideInstallGuide = () => installGuide.classList.remove('show');
+    document.getElementById('install-guide-close').onclick = hideInstallGuide;
+    installGuide.addEventListener('click', (e) => { if (e.target === installGuide) hideInstallGuide(); });
     syncInstallButtons();
     window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredPrompt = e; syncInstallButtons(); });
     window.addEventListener('appinstalled', () => {
         deferredPrompt = null;
+        hideInstallGuide();
         installButtons().forEach(btn => { btn.style.display = 'none'; });
     });
     const promptInstall = async () => {
-        if (deferredPrompt) {
-            deferredPrompt.prompt();
-            await deferredPrompt.userChoice;
-            deferredPrompt = null;
+        if (isIOS) {
+            showInstallGuide(isIOSChrome
+                ? `<p>באייפון האפליקציה מותקנת מדפדפן <strong>Safari</strong>.</p>
+                   <ol>
+                     <li>פתחו את האתר ב-Safari.</li>
+                     <li>לחצו על כפתור השיתוף.</li>
+                     <li>בחרו «הוסף למסך הבית».</li>
+                     <li>השאירו דלוק את «פתח כאפליקציית אינטרנט», ולחצו «הוסף».</li>
+                   </ol>
+                   <p class="install-guide-note">אם האייקון נפתח עם שורת כתובת, זה קיצור דרך. מחקו אותו והוסיפו שוב מ-Safari.</p>`
+                : `<p>באייפון ההתקנה נעשית ממסך השיתוף:</p>
+                   <ol>
+                     <li>לחצו על כפתור השיתוף בתחתית Safari.</li>
+                     <li>בחרו «הוסף למסך הבית».</li>
+                     <li>השאירו דלוק את «פתח כאפליקציית אינטרנט».</li>
+                     <li>לחצו «הוסף».</li>
+                   </ol>
+                   <p class="install-guide-note">אחרי ההוספה פותחים את האייקון ממסך הבית. הוא נפתח בלי שורת הדפדפן. אם מופיעה שורת כתובת, מחקו את האייקון והוסיפו שוב.</p>`);
             return;
         }
-        if (isIOS) alert('באייפון: לחצו על שיתוף ואז "הוסף למסך הבית".');
-        else alert('בדפדפן לחצו על סמל ההתקנה בשורת הכתובת, או על התקן אפליקציה בתפריט.');
+        if (deferredPrompt) {
+            deferredPrompt.prompt();
+            const choice = await deferredPrompt.userChoice;
+            deferredPrompt = null;
+            if (choice && choice.outcome === 'accepted') {
+                installButtons().forEach(btn => { btn.style.display = 'none'; });
+            }
+            return;
+        }
+        showInstallGuide(isAndroid
+            ? `<p>באנדרואיד צריך לבחור <strong>התקנה</strong>, ולא יצירת קיצור דרך.</p>
+               <ol>
+                 <li>רעננו את הדף וחכו כמה שניות.</li>
+                 <li>לחצו שוב על «התקן את האפליקציה».</li>
+                 <li>אם נפתח תפריט של Chrome, בחרו «התקנת אפליקציה».</li>
+               </ol>
+               <p class="install-guide-note">קיצור דרך נפתח בתוך הדפדפן, עם שורת הכתובת. אפליקציה נפתחת במסך מלא ובלי הדפדפן. אם כבר נוצר קיצור דרך, מחקו אותו והתקינו מחדש.</p>`
+            : `<p>במחשב ההתקנה נעשית מהדפדפן:</p>
+               <ol>
+                 <li>לחצו על סמל ההתקנה בשורת הכתובת, או על «התקן אפליקציה» בתפריט.</li>
+                 <li>אשרו את ההתקנה.</li>
+               </ol>
+               <p class="install-guide-note">אחרי ההתקנה האפליקציה נפתחת בחלון נפרד, בלי לשוניות הדפדפן.</p>`);
     };
     installButtons().forEach(btn => { btn.onclick = promptInstall; });
 

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hakoach-class-v23';
+const CACHE_NAME = 'hakoach-class-v24';
 
 const urlsToCache = [
   './',
@@ -10,6 +10,7 @@ const urlsToCache = [
   './icon-512-maskable.png',
   './apple-touch-icon.png'
 ];
+
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
