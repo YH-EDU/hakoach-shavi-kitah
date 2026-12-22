@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hakoach-class-v26';
+const CACHE_NAME = 'hakoach-class-v27';
 
 const urlsToCache = [
   './',
