@@ -212,6 +212,11 @@
         .sheet-toolbar .fs-btn { position: static; }
         .app-header-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
         .install-app-btn { display: flex; }
+        .phone-chrome-btn, .phone-side-menu, .phone-menu-backdrop, #phone-mini-exit { display: none; }
+        .app-title-block { min-width: 0; }
+        .phone-fullscreen-btn .fs-exit { display: none; }
+        .phone-fullscreen-btn.is-fullscreen .fs-enter { display: none; }
+        .phone-fullscreen-btn.is-fullscreen .fs-exit { display: block; }
         .lesson-edit-phone { display: none; }
         .toast-msg {
             position: fixed; bottom: max(80px, calc(env(safe-area-inset-bottom) + 64px)); left: 50%;
@@ -340,10 +345,15 @@
         }
         #wheel-orb-winner:empty { display: none; }
         #confetti-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 1300; }
-        #install-app-btn, .install-app-btn {
+        #install-app-btn {
             display: flex; margin: 18px auto 0; background: linear-gradient(135deg, #1976D2, #0D47A1); color: white;
             border: none; padding: 14px 28px; border-radius: 30px; font-weight: 700; cursor: pointer; font-size: 1.05em;
             align-items: center; justify-content: center; gap: 10px; font-family: var(--font-family);
+        }
+        .app-header-actions .install-app-btn {
+            display: flex; align-items: center; justify-content: center; gap: 8px;
+            background: linear-gradient(135deg, #1976D2, #0D47A1); color: white;
+            border: none; cursor: pointer; font-weight: 700; font-family: var(--font-family);
         }
         .app-header-actions .install-app-btn {
             margin: 0; padding: 10px 14px; border-radius: 10px; font-size: 0.95em;
@@ -373,12 +383,16 @@
         body.float-on .class-scoring-header,
         body.float-on .class-actions { display: none !important; }
         body.float-on #float-note { display: block; }
+        body.phone-mini .class-scoring-header,
         body.phone-mini .week-navigation,
         body.phone-mini .header-actions-row,
         body.phone-mini .class-actions,
         body.phone-mini .mobile-day-btn,
         body.phone-mini .app-header-actions .utility-btn:not(#mini-window-btn),
-        body.phone-mini .app-header-actions .install-app-btn { display: none !important; }
+        body.phone-mini .app-header-actions .install-app-btn,
+        body.phone-mini .phone-menu-btn,
+        body.phone-mini .phone-fullscreen-btn { display: none !important; }
+        body.phone-mini #phone-mini-exit { display: inline-flex !important; }
         body.phone-mini .mobile-lesson-name-input { pointer-events: none; }
         body.phone-mini .mobile-lesson-card { cursor: pointer; }
         body.phone-mini #class-table-wrapper { display: none !important; }
@@ -393,10 +407,58 @@
             header { flex-direction: column; align-items: center; padding-bottom: 12px; margin-bottom: 14px; gap: 8px; }
             header h1 { font-size: 1.4em; text-align: center; width: 100%; }
             .teacher-badge { text-align: center; }
-            .app-header-actions { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; width: 100%; }
-            .app-header-actions .utility-btn,
-            .app-header-actions .install-app-btn { width: 100%; min-height: 38px; font-size: 0.8em; padding: 7px 4px; }
-            .class-scoring-header { display: flex; flex-direction: column; gap: 10px; }
+            #main-app > header {
+                display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px;
+                align-items: center; gap: 8px; padding-bottom: 10px; margin-bottom: 8px;
+            }
+            #main-app header h1 { font-size: 1.22em; line-height: 1.15; }
+            #main-app .app-title-block { text-align: center; }
+            #main-app .teacher-badge { font-size: 0.78em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+            #main-app .app-header-actions { display: none; }
+            .phone-chrome-btn {
+                display: inline-flex; align-items: center; justify-content: center;
+                width: 44px; height: 44px; padding: 0; border: 1px solid rgba(25,118,210,0.18);
+                border-radius: 12px; background: #f4f8fd; color: var(--primary-dark);
+                cursor: pointer; box-shadow: none;
+            }
+            .phone-chrome-btn svg { width: 20px; height: 20px; display: block; }
+            .phone-chrome-btn:active { transform: scale(0.96); background: #e3eefb; }
+            #phone-mini-exit {
+                grid-column: 1 / -1; width: 100%; min-height: 42px; border: none; border-radius: 12px;
+                background: linear-gradient(135deg, #f9a825, #f57f17); color: #333;
+                font-family: var(--font-family); font-weight: 800; font-size: 0.98em; cursor: pointer;
+            }
+            body.phone-mini #main-app > header { grid-template-columns: 1fr; }
+            .phone-menu-backdrop {
+                display: block; position: fixed; inset: 0; z-index: 1190;
+                background: rgba(15, 23, 42, 0.38); opacity: 0; pointer-events: none;
+                transition: opacity 0.2s ease;
+            }
+            .phone-menu-backdrop.open { opacity: 1; pointer-events: auto; }
+            .phone-side-menu {
+                display: flex; flex-direction: column; gap: 8px;
+                position: fixed; top: 0; right: 0; bottom: 0; z-index: 1200;
+                width: min(82vw, 300px); padding: max(16px, env(safe-area-inset-top)) 14px max(16px, env(safe-area-inset-bottom));
+                background: #fff; box-shadow: -12px 0 32px rgba(15, 23, 42, 0.16);
+                transform: translateX(110%); transition: transform 0.28s cubic-bezier(0.32, 0.72, 0, 1);
+                pointer-events: none;
+            }
+            .phone-side-menu.open { transform: translateX(0); pointer-events: auto; }
+            .phone-menu-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+            .phone-menu-head strong { color: var(--primary-color); font-size: 1.15em; }
+            .phone-menu-close {
+                width: 40px; height: 40px; border: none; border-radius: 12px; background: #f4f8fd;
+                color: var(--primary-dark); font-size: 1.4em; line-height: 1; cursor: pointer;
+            }
+            .phone-menu-item {
+                width: 100%; min-height: 48px; border: none; border-radius: 12px;
+                background: #f4f7fb; color: #263238; text-align: right; padding: 12px 14px;
+                font-family: var(--font-family); font-weight: 800; font-size: 1em; cursor: pointer;
+            }
+            .phone-menu-item.menu-gold { background: #fff8e1; color: #6d4c41; }
+            .phone-menu-item.menu-logout { margin-top: auto; background: #fdecea; color: #b71c1c; }
+            body.phone-menu-open { overflow: hidden; }
+            .class-scoring-header { display: flex; flex-direction: column; gap: 8px; }
             .header-top-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; }
             .week-navigation { flex: 1; min-width: 0; justify-content: center; gap: 8px; }
             #week-display-container { min-width: 110px; flex: 1; padding: 7px 10px; }
@@ -405,9 +467,9 @@
             .total-points-container { min-width: 92px; padding: 5px 14px; }
             #total-points-display { font-size: 1.8em; }
             #prev-week-btn, #next-week-btn { min-width: 40px; min-height: 40px; padding: 0; }
-            .header-actions-row { display: grid; grid-template-columns: 1fr 1fr; width: 100%; gap: 8px; }
-            .header-actions-row .utility-btn { min-width: 0; min-height: 46px; font-size: 0.95em; padding: 10px 8px; }
-            .header-actions-row .utility-btn:last-child { grid-column: 1 / -1; }
+            .header-actions-row { display: grid; grid-template-columns: 1fr 1fr 1fr; width: 100%; gap: 6px; }
+            .header-actions-row .utility-btn { min-width: 0; min-height: 40px; font-size: 0.82em; padding: 8px 4px; border-radius: 10px; }
+            .header-actions-row .utility-btn:last-child { grid-column: auto; }
             .class-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
             .class-actions .action-btn { width: 100%; min-height: 48px; font-size: 0.95em; padding: 12px 8px; }
             #class-table-wrapper { display: none; }
@@ -581,10 +643,18 @@
 
     <div id="main-app" class="main-container hidden">
         <header>
-            <div>
+            <button type="button" id="phone-menu-btn" class="phone-chrome-btn phone-menu-btn" aria-label="תפריט" aria-controls="phone-side-menu" aria-expanded="false">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 7h16v2H4V7zm0 5h16v2H4v-2zm0 5h16v2H4v-2z"/></svg>
+            </button>
+            <div class="app-title-block">
                 <h1 id="main-title">הכיתה</h1>
                 <div class="teacher-badge" id="logged-teacher-label"></div>
             </div>
+            <button type="button" id="phone-fullscreen-btn" class="phone-chrome-btn phone-fullscreen-btn" data-fullscreen="icon" aria-label="מסך מלא" title="מסך מלא">
+                <svg class="fs-enter" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 4h6v2H6v4H4V4zm10 0h6v6h-2V6h-4V4zM4 14h2v4h4v2H4v-6zm14 0h2v6h-6v-2h4v-4z"/></svg>
+                <svg class="fs-exit" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 4h2v4H6V6H4V4h4zm6 0h4v2h-2v2h-2V4zM4 16h2v2h4v2H4v-4zm14 2v-2h2v4h-6v-2h4z"/></svg>
+            </button>
+            <button type="button" id="phone-mini-exit">החזר טבלה</button>
             <div class="app-header-actions">
                 <button type="button" id="app-install-btn" class="install-app-btn"><span>📲</span><span class="install-btn-text">התקנה</span></button>
                 <button type="button" id="app-fullscreen-btn" class="utility-btn" data-fullscreen>מסך מלא</button>
@@ -719,6 +789,19 @@
     </div>
 
     <div id="generic-modal-container"></div>
+
+    <div id="phone-menu-backdrop" class="phone-menu-backdrop"></div>
+    <aside id="phone-side-menu" class="phone-side-menu" aria-hidden="true">
+        <div class="phone-menu-head">
+            <strong>כלים</strong>
+            <button type="button" id="phone-menu-close" class="phone-menu-close" aria-label="סגור תפריט">×</button>
+        </div>
+        <button type="button" class="phone-menu-item menu-gold" data-proxy="mini-window-btn" data-mini-label>חלונית שיעור</button>
+        <button type="button" class="phone-menu-item homeroom-only" data-proxy="open-manage-btn">ניהול כיתה</button>
+        <button type="button" class="phone-menu-item admin-only hidden" data-proxy="open-admin-from-app-btn">ניהול מורים</button>
+        <button type="button" id="phone-install-btn" class="phone-menu-item install-app-btn">התקנה</button>
+        <button type="button" class="phone-menu-item menu-logout" data-proxy="logout-btn">יציאה</button>
+    </aside>
 
     <script>
     const SESSION_KEY = 'hakoachClassSession';
@@ -974,7 +1057,10 @@
         };
 
         const views = ['login-page', 'setup-page', 'main-app', 'manage-panel', 'admin-panel'];
-        const showView = (id) => views.forEach(v => document.getElementById(v).classList.toggle('hidden', v !== id));
+        const showView = (id) => {
+            views.forEach(v => document.getElementById(v).classList.toggle('hidden', v !== id));
+            if (id !== 'main-app' && typeof setPhoneMenu === 'function') setPhoneMenu(false);
+        };
         const openModal = (id) => document.getElementById(id)?.classList.add('show');
         const closeModal = (el) => {
             const m = typeof el === 'string' ? document.getElementById(el) : el?.closest?.('.modal');
@@ -1257,10 +1343,16 @@
             const i = order.indexOf(Number(score));
             return order[(i < 0 ? 0 : i + 1) % order.length];
         };
+        const syncMiniLabels = () => {
+            const on = document.body.classList.contains('phone-mini') || document.body.classList.contains('float-on');
+            const label = on ? 'החזר טבלה' : 'חלונית שיעור';
+            const btn = document.getElementById('mini-window-btn');
+            if (btn) btn.textContent = label;
+            document.querySelectorAll('[data-mini-label]').forEach(el => { el.textContent = label; });
+        };
         const setFloatMode = (on) => {
             document.body.classList.toggle('float-on', on);
-            const btn = document.getElementById('mini-window-btn');
-            if (btn) btn.textContent = (on || document.body.classList.contains('phone-mini')) ? 'החזר טבלה' : 'חלונית שיעור';
+            syncMiniLabels();
         };
         const setPhoneMini = (on) => {
             document.body.classList.toggle('phone-mini', on);
@@ -1268,8 +1360,7 @@
                 mobileDayIndex = todayColIndex();
                 renderMobileDayView();
             }
-            const btn = document.getElementById('mini-window-btn');
-            if (btn) btn.textContent = on ? 'החזר טבלה' : 'חלונית שיעור';
+            syncMiniLabels();
         };
         const useInPageMini = () => isStandalone || window.matchMedia('(max-width: 768px)').matches;
 
@@ -1753,7 +1844,15 @@
 
         const syncFullscreenButtons = () => {
             const label = document.fullscreenElement ? 'צא ממסך מלא' : 'מסך מלא';
-            document.querySelectorAll('[data-fullscreen]').forEach(btn => { btn.textContent = label; });
+            document.querySelectorAll('[data-fullscreen]').forEach(btn => {
+                if (btn.dataset.fullscreen === 'icon') {
+                    btn.setAttribute('aria-label', label);
+                    btn.title = label;
+                    btn.classList.toggle('is-fullscreen', !!document.fullscreenElement);
+                } else {
+                    btn.textContent = label;
+                }
+            });
         };
         const toggleAppFullscreen = () => {
             if (document.fullscreenElement) document.exitFullscreen();
@@ -1761,6 +1860,30 @@
         };
         document.querySelectorAll('[data-fullscreen]').forEach(btn => { btn.onclick = toggleAppFullscreen; });
         document.addEventListener('fullscreenchange', syncFullscreenButtons);
+
+        const phoneMenu = document.getElementById('phone-side-menu');
+        const phoneMenuBtn = document.getElementById('phone-menu-btn');
+        const phoneMenuBackdrop = document.getElementById('phone-menu-backdrop');
+        const setPhoneMenu = (open) => {
+            const on = !!open && window.matchMedia('(max-width: 768px)').matches;
+            phoneMenu.classList.toggle('open', on);
+            phoneMenuBackdrop.classList.toggle('open', on);
+            document.body.classList.toggle('phone-menu-open', on);
+            phoneMenu.setAttribute('aria-hidden', on ? 'false' : 'true');
+            phoneMenuBtn.setAttribute('aria-expanded', on ? 'true' : 'false');
+        };
+        phoneMenuBtn.onclick = () => setPhoneMenu(!phoneMenu.classList.contains('open'));
+        document.getElementById('phone-menu-close').onclick = () => setPhoneMenu(false);
+        phoneMenuBackdrop.onclick = () => setPhoneMenu(false);
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setPhoneMenu(false); });
+        window.matchMedia('(max-width: 768px)').addEventListener('change', () => setPhoneMenu(false));
+        document.querySelectorAll('[data-proxy]').forEach(btn => {
+            btn.onclick = () => {
+                setPhoneMenu(false);
+                document.getElementById(btn.dataset.proxy)?.click();
+            };
+        });
+        document.getElementById('phone-mini-exit').onclick = () => document.getElementById('mini-window-btn').click();
 
         const FORTUNE_KEY = 'hakoachFortuneCard';
         let fortuneCard = null;
@@ -1981,6 +2104,7 @@
             miniWindow = null;
             setFloatMode(false);
             setPhoneMini(false);
+            setPhoneMenu(false);
             document.getElementById('fortune-float')?.classList.add('hidden');
             hideWheelOrb();
             showView('login-page');
@@ -2077,7 +2201,7 @@
 
         document.getElementById('logout-btn').onclick = logout;
         document.getElementById('mini-window-btn').onclick = () => openMiniWindow();
-        document.getElementById('open-manage-btn').onclick = () => { if (!isHomeroom()) return; renderManage(); showView('manage-panel'); };
+        document.getElementById('open-manage-btn').onclick = () => { if (!isHomeroom()) return; setPhoneMenu(false); renderManage(); showView('manage-panel'); };
         document.getElementById('close-manage-btn').onclick = () => { showView('main-app'); renderAll(); };
         document.getElementById('admin-login-key-btn').onclick = () => {
             document.getElementById('login-name').value = ADMIN_DEFAULT.user;
